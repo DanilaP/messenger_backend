@@ -41,6 +41,48 @@ interface IMessage {
 }
 
 class DialogsController {
+	static async createDialog(req: Request, res: Response) {
+		const client = await db.getClient();
+
+		try {
+			await client.query("BEGIN");
+			const { opponentId } = req.body;
+			const userId = userHelpers.getUserIdFromToken(req);
+
+			//Добавляем в бд диалог
+			const createdDialog = await client.query<IDialogs>(
+				"INSERT INTO dialogs DEFAULT VALUES RETURNING id"
+			);
+
+			if (!createdDialog.rows[0].id) {
+				await client.query("ROLLBACK");
+				res.status(500).json({ message: "Ошибка при создании диалога" });
+				return;
+			}
+
+			//Добавляем участников диалога в бд
+			const createdMembers = await insertDialogMembers(client, createdDialog.rows[0].id, [userId, opponentId]);
+
+			if (createdMembers.length === 0) {
+				await client.query("ROLLBACK");
+				res.status(500).json({ 
+					message: "Ошибка при создании диалога. Ошибка при добавлении оппонента в диалог" 
+				});
+				return;
+			}
+			res.status(200).json({ message: "Успешное создание диалога", dialogId: createdDialog.rows[0].id });
+			return;
+		}
+		catch (error) {
+			await client.query("ROLLBACK");
+			res.status(500).json({ message: "Ошибка при создании диалога" });
+			console.log(error);
+			return;
+		}
+		finally {
+			client.release();
+		}
+	}
 	static async sendMessage(req: Request, res: Response) {
 		const client = await db.getClient();
 
