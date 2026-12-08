@@ -70,6 +70,7 @@ class DialogsController {
 				});
 				return;
 			}
+			await client.query("COMMIT");
 			res.status(200).json({ message: "Успешное создание диалога", dialogId: createdDialog.rows[0].id });
 			return;
 		}
@@ -615,46 +616,54 @@ class DialogsController {
 			//Получение всех диалогов
 			else {  
 				const dialogs = await db.query(
-					`SELECT json_agg(
-                        json_build_object(
-                            'id', sub.dialog_id,
-                            'lastMessage', json_build_object(
-                                'id', sub.id,
-                                'text', sub.text,
-                                'date', sub.date
-                            ),
-                            'opponent', json_build_object(
-                                'id', sub.opponent_id,
-                                'name', sub.name,
-                                'surname', sub.surname,
-                                'avatar', sub.avatar
-                            )
-                        )
-                    ) AS result
-                    FROM (
-                        SELECT DISTINCT ON (dialogs_messages.dialog_id) 
-                            dialogs_messages.text, 
-                            dialogs_messages.date, 
-                            dialogs_messages.dialog_id, 
-                            dialogs_messages.sender_id,
-                            dialogs_messages.id,
-                            dialogs_members.user_id AS opponent_id,
-                            users.name,
-                            users.surname,
-                            users.avatar
-                        FROM dialogs_messages
-                        JOIN dialogs_members 
-                            ON dialogs_members.dialog_id = dialogs_messages.dialog_id 
-                            AND dialogs_members.user_id != $1
-                        JOIN users 
-                            ON users.id = dialogs_members.user_id
-                        WHERE dialogs_messages.dialog_id IN (
-                            SELECT dialog_id 
-                            FROM dialogs_members 
-                            WHERE user_id = $1
-                        )
-                        ORDER BY dialogs_messages.dialog_id, TO_TIMESTAMP(dialogs_messages.date, 'DD:MM:YYYY HH24:MI:SS') DESC NULLS LAST, dialogs_messages.id DESC
-                    ) sub
+					`
+					SELECT json_agg(
+						json_build_object(
+							'id', sub.dialog_id,
+							'lastMessage',
+							CASE WHEN sub.message_id IS NULL THEN NULL
+							ELSE json_build_object(
+								'id',   sub.message_id,
+								'text', sub.text,
+								'date', sub.date
+							) END,
+							'opponent', json_build_object(
+								'id',      sub.opponent_id,
+								'name',    sub.name,
+								'surname', sub.surname,
+								'avatar',  sub.avatar
+							)
+						)
+					) AS result
+					FROM (
+						SELECT DISTINCT ON (dm.dialog_id)
+							dm.dialog_id,
+							msg.id   AS message_id,
+							msg.text,
+							msg.date,
+							opponent.user_id AS opponent_id,
+							users.name,
+							users.surname,
+							users.avatar
+						FROM dialogs_members dm
+						JOIN dialogs_members opponent
+							ON  opponent.dialog_id = dm.dialog_id
+							AND opponent.user_id  <> dm.user_id
+						JOIN users
+							ON users.id = opponent.user_id
+						LEFT JOIN LATERAL (
+							SELECT m.id, m.text, m.date
+							FROM dialogs_messages m
+							WHERE m.dialog_id = dm.dialog_id
+							ORDER BY TO_TIMESTAMP(m.date, 'DD:MM:YYYY HH24:MI:SS') DESC NULLS LAST,
+									m.id DESC
+							LIMIT 1
+						) msg ON TRUE
+						WHERE dm.user_id = $1
+						ORDER BY dm.dialog_id,
+								TO_TIMESTAMP(msg.date, 'DD:MM:YYYY HH24:MI:SS') DESC NULLS LAST,
+								msg.id DESC
+					) sub;
                     `,
 					[userId]
 				);
