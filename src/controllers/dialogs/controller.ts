@@ -98,7 +98,7 @@ class DialogsController {
 				const message: IMessage = {
 					id: 0,
 					text: text || "",
-					date: moment(Date.now()).format("DD:MM:YYYY HH:mm:ss"),
+					date: moment(Date.now()).format("DD.MM.YYYY HH:mm:ss"),
 					dialogId: 0,
 					senderId: Number(userId),
 					sender: null,
@@ -668,7 +668,7 @@ class DialogsController {
 					[userId]
 				);
 
-				res.status(200).json({ message: "Список диалогов успешно получен", dialogs: dialogs.rows[0].result });
+				res.status(200).json({ message: "Список диалогов успешно получен", dialogs: dialogs.rows[0].result || [] });
 				return;
 			}
 		}  

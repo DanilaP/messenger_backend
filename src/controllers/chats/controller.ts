@@ -582,7 +582,7 @@ class ChatController {
 			const message: IMessage = {
 				id: 0,
 				text: text || "",
-				date: moment(Date.now()).format("DD:MM:YYYY HH:mm:ss"),
+				date: moment(Date.now()).format("DD.MM.YYYY HH:mm:ss"),
 				chatId: Number(chatId),
 				senderId: Number(userId),
 				sender: null,

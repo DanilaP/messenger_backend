@@ -19,10 +19,10 @@ function pad(n: number): string {
 	return String(n).padStart(2, "0");
 }
 
-// Формат: DD:MM:YYYY HH:MM:SS (локальное время)
+// Формат: DD.MM.YYYY HH:MM:SS (локальное время)
 function formatDate(d: Date): string {
 	return (
-		`${pad(d.getDate())}:${pad(d.getMonth() + 1)}:${d.getFullYear()} ` +
+		`${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ` +
 		`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 	);
 }
