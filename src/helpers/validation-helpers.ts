@@ -13,6 +13,6 @@ export function validateOnlyLetterStringValue(str: string): boolean {
 }
 
 export function validateOnlyLettersAndNumbersStringValue(str: string): boolean {
-	const regex = /^[\p{L}\p{N}]+$/u;
-  	return regex.test(str);
+	const regex = /^[\p{L}\p{N}]+(?:\s+[\p{L}\p{N}]+)*$/u;
+	return regex.test(str.trim());
 }

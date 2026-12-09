@@ -62,7 +62,7 @@ class ChatController {
 			}
 
 			//Валидация значений обязательных полей
-			if (validateOnlyLettersAndNumbersStringValue(name) && validateOnlyLettersAndNumbersStringValue(description)) {
+			if (!validateOnlyLettersAndNumbersStringValue(name) && !validateOnlyLettersAndNumbersStringValue(description)) {
 				await client.query("ROLLBACK");
 				res.status(400).json({ message: "Ошибка создания чата. Информация о чате должна соответствовать заданной структуре" });
 				return;
@@ -531,11 +531,14 @@ class ChatController {
 							chats.id,
 							chats.name,
 							chats.image,
-							json_build_object(
-								'id', last_msg.id,
-								'text', last_msg.text,
-								'date', last_msg.date
-							) AS "lastMessage"
+							CASE
+								WHEN last_msg.id IS NULL THEN NULL
+								ELSE json_build_object(
+									'id', last_msg.id,
+									'text', last_msg.text,
+									'date', last_msg.date
+								)
+							END AS "lastMessage"
 						FROM chats
 						JOIN chats_members ON chats_members.chat_id = chats.id AND chats_members.user_id = $1
 						LEFT JOIN LATERAL (
