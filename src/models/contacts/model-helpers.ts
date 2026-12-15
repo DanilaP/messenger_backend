@@ -4,10 +4,15 @@ export const getContacts = async (userId: number) => {
 	const selectResult = await db.query(
 		`
             SELECT 
-                id, 
-                contact_username as "username", 
-                contact_name as "contactName"
+                contacts.id,
+                contacts.contact_name as "contactName",
+                json_build_object(
+                    'id', users.id,
+                    'username', users.username,
+                    'avatar', users.avatar
+                ) as "userInfo"
             FROM contacts
+            JOIN users ON users.username = contacts.contact_username
             WHERE user_id = $1
         `,
 		[userId]
