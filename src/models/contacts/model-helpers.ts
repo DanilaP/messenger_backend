@@ -24,15 +24,24 @@ export const getContacts = async (userId: number) => {
 export const createContact = async (userId: number, userName: string, contactName: string) => {
 	const insertResult = await db.query(
 		`
-            INSERT INTO contacts (user_id, contact_username, contact_name)
-            VALUES ($1, $2, $3)
-            RETURNING 
-                id, 
-                user_id,
-                contact_username, 
-                contact_name
+            WITH inserted AS (
+                INSERT INTO contacts (user_id, contact_username, contact_name)
+                VALUES ($1, $2, $3)
+                RETURNING id, user_id, contact_username, contact_name
+            )
+            SELECT
+                inserted.id,
+                inserted.contact_name AS "contactName",
+                json_build_object(
+                    'id',       users.id,
+                    'username', users.username,
+                    'avatar',   users.avatar
+                ) AS "userInfo"
+            FROM inserted
+            JOIN users ON users.username = inserted.contact_username
+            WHERE inserted.user_id = $1;
         `,
-		[userId, contactName, userName]
+		[userId, userName, contactName]
 	);
 	const contactInfo = insertResult.rows[0];
 	return contactInfo;
@@ -51,7 +60,7 @@ export const deleteContact = async (userId: number, contactId: number) => {
 	return deletedContactId;
 };
 
-export const changeContact = async (userId: number, contactId: number, contactName: string) => {
+export const changeContactName = async (userId: number, contactId: number, contactName: string) => {
 	const updateResult = await db.query(
 		`
             UPDATE contacts

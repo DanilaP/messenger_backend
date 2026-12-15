@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { changeContact, createContact, deleteContact, getContacts } from "../../models/contacts/model-helpers";
+import { changeContactName, createContact, deleteContact, getContacts } from "../../models/contacts/model-helpers";
 import userHelpers from "../../helpers/user-helpers";
 
 class ContactsController {
@@ -66,16 +66,16 @@ class ContactsController {
 			return;
 		}
 	}
-	static async changeContact(req: Request, res: Response) {
+	static async changeContactName(req: Request, res: Response) {
 		try {
 			const { contactId, contactName } = req.body;
 			const userId = userHelpers.getUserIdFromToken(req);
 
 			if (contactId && contactName) {
-				const updatedContactName = await changeContact(userId, contactId, contactName);
+				const updatedContactInfo = await changeContactName(userId, contactId, contactName);
 				res.status(200).json({ 
 					message: "Контакт успешно изменён",
-					updatedContactName
+					updatedContactInfo
 				});
 			    return;
 			}
