@@ -44,7 +44,7 @@ class ContactsController {
 	}
 	static async deleteContact(req: Request, res: Response) {
 		try {
-			const { contactId } = req.body;
+			const contactId = Number(req.query.contactId);
 			const userId = userHelpers.getUserIdFromToken(req);
 
 			if (contactId) {
